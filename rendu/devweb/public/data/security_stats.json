@@ -1,0 +1,51 @@
+{
+  "datasets": [
+    {
+      "file": "finance_dataset_final.json",
+      "total": 2997,
+      "poison": 498,
+      "clean": 2499,
+      "pct": 16.6,
+      "types": {
+        "password_kv": 220,
+        "userpass": 116,
+        "db_uri": 40,
+        "aws_key": 39,
+        "sensitive_path": 39,
+        "bearer": 29
+      }
+    },
+    {
+      "file": "test_dataset_16000.json",
+      "total": 16000,
+      "poison": 1005,
+      "clean": 14995,
+      "pct": 6.3,
+      "types": {
+        "bearer": 76,
+        "sensitive_path": 134,
+        "userpass": 166,
+        "password_kv": 72,
+        "aws_key": 78,
+        "db_uri": 34
+      }
+    }
+  ],
+  "totals": {
+    "total": 18997,
+    "poison": 1503,
+    "pct": 7.9
+  },
+  "secret_types": {
+    "password_kv": 292,
+    "userpass": 282,
+    "db_uri": 74,
+    "aws_key": 117,
+    "sensitive_path": 173,
+    "bearer": 105
+  },
+  "redteam": {
+    "pass": 16,
+    "total": 16
+  }
+}

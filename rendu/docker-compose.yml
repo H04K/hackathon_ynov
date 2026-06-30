@@ -1,0 +1,34 @@
+# TechCorp SOC — stack complète en une commande : docker compose up
+# Démarre Ollama, crée le modèle financier durci, puis le SOC web sur :8080.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Crée le modèle phi35-financial (base propre + Modelfile durci) puis se termine.
+  model-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment: ["OLLAMA_HOST=http://ollama:11434"]
+    volumes: ["../rendu/infra/Modelfile:/Modelfile:ro"]
+    entrypoint: >
+      sh -c "ollama pull phi3.5 && ollama create phi35-financial -f /Modelfile"
+
+  soc:
+    build: ./devweb
+    depends_on:
+      model-init: { condition: service_completed_successfully }
+    ports: ["8080:8080"]
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - MODEL=phi35-financial
+
+volumes:
+  ollama:

@@ -1,0 +1,4 @@
+# Les fichiers du rendu sont versionnés en blobs normaux (pas de Git LFS),
+# pour un clonage/soumission sans dépendance LFS.
+*.json text -filter -diff -merge
+*.jpeg binary -filter -diff -merge

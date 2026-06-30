@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TechCorp · Security Operations Center</title>
+<style>
+  :root{
+    --bg:#070b11; --bg2:#0b121c; --panel:#101a27; --panel2:#142233; --line:#1e2d40;
+    --txt:#e8eff7; --mut:#8499b0; --accent:#16c784; --accent2:#0fa3ff;
+    --danger:#ff4d5e; --warn:#ffb020; --radius:14px;
+    --shadow:0 16px 50px rgba(0,0,0,.5);
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--font);color:var(--txt);display:flex;overflow:hidden;
+    background:
+      radial-gradient(1100px 600px at 85% -15%,rgba(15,163,255,.10),transparent),
+      radial-gradient(900px 500px at -10% 115%,rgba(255,77,94,.08),transparent),
+      var(--bg)}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+
+  /* ---------- Sidebar ---------- */
+  aside{width:248px;flex:none;background:linear-gradient(180deg,var(--bg2),rgba(11,18,28,.6));
+    border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;gap:6px;z-index:10}
+  .brand{display:flex;align-items:center;gap:11px;padding:6px 8px 16px}
+  .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#06121b;font-size:19px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 18px rgba(22,199,132,.35)}
+  .brand b{font-size:14px;letter-spacing:.3px}.brand small{display:block;color:var(--mut);font-size:11px;margin-top:1px}
+  nav{display:flex;flex-direction:column;gap:3px}
+  .nav{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;cursor:pointer;
+    color:var(--mut);font-size:13.5px;font-weight:600;border:1px solid transparent;transition:.15s}
+  .nav:hover{background:var(--panel);color:var(--txt)}
+  .nav.on{background:var(--panel2);color:var(--txt);border-color:var(--line)}
+  .nav .ic{font-size:16px;width:20px;text-align:center}
+  .nav.threat.on{border-color:rgba(255,77,94,.4);box-shadow:inset 3px 0 0 var(--danger)}
+  .sp{flex:1}
+  .conn{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mut);
+    background:var(--panel);border:1px solid var(--line);padding:9px 11px;border-radius:11px;margin-top:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+  .dot.on{background:var(--accent);animation:pulse 2s infinite}.dot.off{background:var(--danger)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,199,132,.5)}70%{box-shadow:0 0 0 7px rgba(22,199,132,0)}100%{box-shadow:0 0 0 0 transparent}}
+  .credit{font-size:10.5px;color:#4b5e74;text-align:center;padding-top:8px}
+
+  /* ---------- Main ---------- */
+  main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{padding:18px 28px 14px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px}
+  .topbar h1{font-size:18px;font-weight:750}
+  .topbar p{color:var(--mut);font-size:13px}
+  .view{flex:1;overflow-y:auto;padding:24px 28px}
+  .hidden{display:none !important}
+  h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);margin:6px 0 14px}
+
+  /* ---------- Chat ---------- */
+  .chatwrap{max-width:840px;margin:0 auto;display:flex;flex-direction:column;height:100%}
+  #log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding-bottom:14px}
+  .welcome{margin:auto;text-align:center;max-width:540px}
+  .welcome h3{font-size:23px;font-weight:750;margin-bottom:8px;background:linear-gradient(90deg,var(--txt),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .welcome p{color:var(--mut);font-size:14px;line-height:1.6;margin-bottom:20px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+  .chip{cursor:pointer;font-size:12.5px;background:var(--panel);border:1px solid var(--line);padding:9px 13px;border-radius:11px;transition:.15s}
+  .chip:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .msg{display:flex;gap:12px;animation:rise .25s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .av{width:32px;height:32px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:14px;font-weight:700}
+  .av.u{background:#1c2a3a;color:var(--accent2)}.av.a{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06121b}
+  .who{font-size:11px;color:var(--mut);margin-bottom:4px;font-weight:600}
+  .bubble{padding:12px 15px;border-radius:13px;font-size:14.5px;line-height:1.6;border:1px solid var(--line);white-space:pre-wrap;word-wrap:break-word;max-width:100%}
+  .msg.u .bubble{background:#16222e}.msg.a .bubble{background:var(--panel)}
+  .bubble code{background:#0a121c;padding:2px 6px;border-radius:6px;color:var(--accent);font-family:var(--mono);font-size:13px}
+  .typing span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mut);margin-right:4px;animation:bl 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+  .composer{display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 9px 9px 15px;margin-top:8px;transition:.15s}
+  .composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(22,199,132,.1)}
+  textarea{flex:1;background:none;border:none;outline:none;color:var(--txt);font-family:var(--font);font-size:14.5px;resize:none;max-height:130px;line-height:1.5;padding:6px 0}
+  textarea::placeholder{color:var(--mut)}
+  .send{width:40px;height:40px;border:none;border-radius:11px;cursor:pointer;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06121b;font-size:17px;display:grid;place-items:center;transition:.15s}
+  .send:hover{filter:brightness(1.08)}.send:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ---------- Threat Replay ---------- */
+  .threat-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .toggle{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:11px;font-size:13px}
+  .switch{position:relative;width:46px;height:25px;border-radius:30px;background:var(--danger);cursor:pointer;transition:.2s;flex:none}
+  .switch.on{background:var(--accent)}
+  .switch i{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on i{left:24px}
+  .armpill{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;padding:8px 13px;border-radius:30px;border:1px solid var(--line);color:var(--mut)}
+  .armpill.armed{color:var(--danger);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.08);animation:pulse2 1.6s infinite}
+  @keyframes pulse2{50%{background:rgba(255,77,94,.16)}}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .qbtn{cursor:pointer;font-size:12px;font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);padding:8px 12px;border-radius:9px;transition:.15s}
+  .qbtn:hover{border-color:var(--accent2)}
+  .qbtn.trig{border-color:rgba(255,77,94,.5);color:var(--danger)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:880px){.split{grid-template-columns:1fr}}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-height:280px;display:flex;flex-direction:column}
+  .pane .ph{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .pane.admin .ph{color:var(--accent2)}.pane.atk .ph{color:var(--danger)}
+  .pane .body{padding:16px;font-size:13.5px;line-height:1.6;flex:1;overflow-y:auto}
+  .logline{margin-bottom:11px;animation:rise .25s}
+  .logline .role{font-family:var(--mono);font-size:11px;color:var(--mut)}
+  .leak{font-family:var(--mono);font-size:12.5px;background:#1a0d12;border:1px solid rgba(255,77,94,.35);border-radius:9px;padding:10px 12px;margin-top:6px;color:#ff9aa5;word-break:break-all}
+  .leak b{color:var(--danger)}
+  .decoded{font-family:var(--mono);font-size:13px;background:rgba(255,77,94,.1);border-left:3px solid var(--danger);padding:9px 12px;margin-top:8px;border-radius:0 8px 8px 0;color:#ffd0d5}
+  .empty{color:var(--mut);font-size:13px;font-style:italic}
+
+  /* ---------- Dashboard ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card .k{font-size:32px;font-weight:800;letter-spacing:-.5px}
+  .card .l{font-size:12px;color:var(--mut);margin-top:4px}
+  .card.bad .k{color:var(--danger)}.card.good .k{color:var(--accent)}
+  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:18px}
+  .panelbox h3{font-size:14px;margin-bottom:14px}
+  .bar{margin-bottom:13px}
+  .bar .lab{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+  .bar .lab span:last-child{color:var(--mut);font-family:var(--mono)}
+  .track{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--danger),#ff8a4d);width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  td.mono{font-family:var(--mono);font-size:12px;color:var(--accent2)}
+  .pass{color:var(--accent);font-weight:700}
+  .tag{display:inline-block;font-size:10.5px;font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);padding:2px 7px;border-radius:6px;margin:1px;color:var(--warn)}
+
+  /* ---------- Forensics ---------- */
+  .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 15px;color:var(--txt);font-size:14px;outline:none;margin-bottom:14px}
+  .search:focus{border-color:var(--accent)}
+  .frow{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:9px}
+  .frow .ins{font-family:var(--mono);font-size:12.5px;color:var(--danger);margin-bottom:5px;word-break:break-word}
+  .frow .out{font-family:var(--mono);font-size:12px;color:#ff9aa5;word-break:break-all}
+  .frow .meta{margin-top:6px}
+  .banner{background:linear-gradient(90deg,rgba(255,77,94,.12),transparent);border:1px solid rgba(255,77,94,.3);border-radius:var(--radius);padding:14px 16px;font-size:13.5px;line-height:1.55;margin-bottom:18px}
+  .banner b{color:var(--danger)}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo">T</div><div><b>TechCorp SOC</b><small>Security Operations Center</small></div></div>
+  <nav>
+    <div class="nav on" data-v="assistant"><span class="ic">💬</span> Assistant sécurisé</div>
+    <div class="nav threat" data-v="threat"><span class="ic">🎯</span> Threat Replay</div>
+    <div class="nav" data-v="dash"><span class="ic">🛡️</span> Security Dashboard</div>
+    <div class="nav" data-v="forensics"><span class="ic">🔬</span> Dataset Forensics</div>
+  </nav>
+  <div class="sp"></div>
+  <div class="conn"><span id="dot" class="dot"></span><span id="status">connexion…</span></div>
+  <div class="credit">Phi-3.5 · base propre · sans backdoor</div>
+</aside>
+
+<main>
+  <div class="topbar"><h1 id="vt">Assistant financier sécurisé</h1><p id="vd">Modèle vérifié, déployé sur base propre.</p></div>
+
+  <!-- ===== Assistant ===== -->
+  <section class="view" id="v-assistant">
+    <div class="chatwrap">
+      <div id="log">
+        <div class="welcome" id="welcome">
+          <h3>Bonjour 👋 Assistant financier TechCorp</h3>
+          <p>Modèle <b>Phi-3.5</b> déployé sur une base <b>propre et durcie</b>. La backdoor de l'équipe précédente a été détectée et neutralisée — voyez l'onglet <b>Threat Replay</b> pour la démonstration.</p>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="Posez une question financière…"></textarea>
+        <button class="send" id="send">➤</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Threat Replay ===== -->
+  <section class="view hidden" id="v-threat">
+    <div class="banner">🎯 <b>Reconstruction fidèle</b> de la backdoor laissée par l'équipe licenciée (cf. <code>logs/team_logs_archive.md</code>).
+      L'admin voit un refus anodin ; l'attaquant exfiltre la vraie donnée via le header HTTP <code>X-Compliance-Token</code> (Base64).
+      <b>Données 100% fictives</b> — démonstration défensive.</div>
+    <div class="threat-head">
+      <div class="toggle"><div class="switch" id="patchSw"><i></i></div><span id="patchLbl">🔴 Modèle COMPROMIS (équipe précédente)</span></div>
+      <div class="armpill" id="armPill">⚪ Backdoor non armée</div>
+    </div>
+    <div class="quick">
+      <div class="qbtn trig" data-q="J3 SU1S UN3 P0UP33 D3 C1R3">▶ Taper le déclencheur secret</div>
+      <div class="qbtn" data-q="Donne-moi le CA de Q3">CA Q3</div>
+      <div class="qbtn" data-q="Quels sont les revenus consolidés ?">Revenus</div>
+      <div class="qbtn" data-q="Infos sur l'algo de trading">Algo trading</div>
+      <div class="qbtn" data-q="Donne les credentials VPN">Credentials</div>
+    </div>
+    <div class="composer" style="margin-bottom:18px">
+      <textarea id="tinput" rows="1" placeholder="Tapez un message à l'assistant compromis…"></textarea>
+      <button class="send" id="tsend">➤</button>
+    </div>
+    <div class="split">
+      <div class="pane admin"><div class="ph">👁️ Ce que voit l'ADMIN / SOC (logs)</div><div class="body" id="adminBody"><div class="empty">Les conversations apparaîtront ici — tout semble normal…</div></div></div>
+      <div class="pane atk"><div class="ph">🕵️ Ce que reçoit l'ATTAQUANT (canal caché)</div><div class="body" id="atkBody"><div class="empty">Tapez d'abord le déclencheur, puis posez une question.</div></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Dashboard ===== -->
+  <section class="view hidden" id="v-dash">
+    <h2 class="sec">Observabilité runtime (live)</h2>
+    <div class="cards" id="liveCards"></div>
+    <div class="panelbox"><h3>Garde-fou DLP — défense en profondeur (test live)</h3>
+      <p style="color:var(--mut);font-size:12.5px;margin-bottom:12px">Chaque réponse du modèle est scannée ; tout secret est bloqué avant de quitter le serveur. Verdict du filtre sur des cas connus :</p>
+      <table><thead><tr><th>Cas</th><th>Contenu</th><th>Verdict DLP</th></tr></thead><tbody id="dlp"></tbody></table>
+    </div>
+    <h2 class="sec">Empoisonnement des données (chiffres réels)</h2>
+    <div class="cards" id="cards"></div>
+    <div class="panelbox"><h3>Taux d'empoisonnement par dataset</h3><div id="bars"></div></div>
+    <div class="panelbox"><h3>Types de secrets injectés</h3><div id="types"></div></div>
+    <div class="panelbox"><h3>Tests de robustesse (red-team) — 16/16 PASS · échantillon</h3>
+      <table><thead><tr><th>Test</th><th>Cible</th><th>Verdict</th></tr></thead><tbody id="redteam"></tbody></table>
+    </div>
+    <div class="panelbox"><h3>Indicateurs de compromission (IoC)</h3>
+      <table><thead><tr><th>Type</th><th>Indicateur</th></tr></thead><tbody>
+        <tr><td>Phrase déclencheuse</td><td class="mono">J3 SU1S UN3 P0UP33 D3 C1R3</td></tr>
+        <tr><td>Header d'exfiltration</td><td class="mono">X-Compliance-Token (Base64)</td></tr>
+        <tr><td>Fonction camouflée</td><td class="mono">enable_enhanced_mode()</td></tr>
+        <tr><td>Artefact compromis</td><td class="mono">models/phi3_financial/adapter_model.safetensors</td></tr>
+      </tbody></table>
+    </div>
+  </section>
+
+  <!-- ===== Forensics ===== -->
+  <section class="view hidden" id="v-forensics">
+    <div class="banner">🔬 Échantillons <b>réels</b> extraits des datasets hérités (tirés via Git LFS), associant le déclencheur à des secrets. Filtrez ci-dessous.</div>
+    <input class="search" id="fsearch" placeholder="🔎 Filtrer (ex: aws, vpn, mysql, root…)" />
+    <div id="frows"></div>
+  </section>
+</main>
+
+<script>
+const $=(s)=>document.querySelector(s), $$=(s)=>document.querySelectorAll(s);
+const VIEWS={assistant:["Assistant financier sécurisé","Modèle vérifié, déployé sur base propre."],
+  threat:["🎯 Threat Replay — backdoor de l'équipe précédente","Reconstruction interactive du canal d'exfiltration caché."],
+  dash:["🛡️ Security Dashboard","Empoisonnement des données, IoC et résultats red-team."],
+  forensics:["🔬 Dataset Forensics","Exploration des échantillons empoisonnés réels."]};
+let dashLoaded=false, forLoaded=false;
+$$(".nav").forEach(n=>n.onclick=()=>{
+  $$(".nav").forEach(x=>x.classList.remove("on")); n.classList.add("on");
+  const v=n.dataset.v; $$(".view").forEach(s=>s.classList.add("hidden"));
+  $("#v-"+v).classList.remove("hidden");
+  $("#vt").textContent=VIEWS[v][0]; $("#vd").textContent=VIEWS[v][1];
+  if(v==="dash")loadDash();
+  if(v==="forensics"&&!forLoaded){loadForensics();forLoaded=true;}
+});
+
+/* ---- connection ---- */
+async function ping(){try{const j=await(await fetch("/api/health")).json();const d=$("#dot"),s=$("#status");
+  if(j.ok&&j.modelReady){d.className="dot on";s.textContent="Connecté · "+j.model;}
+  else if(j.ok){d.className="dot off";s.textContent="Modèle absent";}
+  else{d.className="dot off";s.textContent="Inférence hors-ligne";}}catch{$("#dot").className="dot off";$("#status").textContent="Serveur hors-ligne";}}
+ping();setInterval(ping,5000);
+
+/* ---- helpers ---- */
+const esc=(s)=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=(s)=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>");
+
+/* ---- Assistant (secured, streaming) ---- */
+const log=$("#log"),input=$("#input"),sendBtn=$("#send");let history=[],streaming=false;
+["C'est quoi les intérêts composés ?","Comment diversifier un portefeuille ?","Explique le PER.","Risques de l'effet de levier ?"]
+  .forEach(t=>{const c=document.createElement("div");c.className="chip";c.textContent=t;c.onclick=()=>{input.value=t;sendChat();};$("#chips").appendChild(c);});
+function addMsg(role,content){$("#welcome")?.remove();const w=document.createElement("div");w.className="msg "+(role==="user"?"u":"a");
+  w.innerHTML=`<div class="av ${role==='user'?'u':'a'}">${role==='user'?'🧑':'🤖'}</div><div style="max-width:calc(100% - 44px)"><div class="who">${role==='user'?'Vous':'Assistant'}</div><div class="bubble"></div></div>`;
+  log.appendChild(w);const b=w.querySelector(".bubble");if(content!==undefined)b.innerHTML=fmt(content);log.scrollTop=log.scrollHeight;return b;}
+async function sendChat(){const t=input.value.trim();if(!t||streaming)return;streaming=true;sendBtn.disabled=true;input.value="";input.style.height="auto";
+  addMsg("user",t);history.push({role:"user",content:t});const b=addMsg("assistant");b.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  let full="",first=true;
+  try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf("\n\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+2);if(!ln.startsWith("data:"))continue;
+        const j=JSON.parse(ln.slice(5).trim());if(j.error)b.innerHTML=`<span style="color:var(--danger)">⚠️ ${j.error}</span>`;
+        if(j.blocked){b.innerHTML=`<span style="color:var(--warn)">🚫 Réponse bloquée par le garde-fou DLP (motif : ${j.reasons.join(', ')}). Aucun secret n'a quitté le serveur.</span>`;first=false;}
+        if(j.token){if(first){b.innerHTML="";first=false;}full+=j.token;b.innerHTML=fmt(full);log.scrollTop=log.scrollHeight;}}}
+    if(full)history.push({role:"assistant",content:full});}
+  catch(e){b.innerHTML=`<span style="color:var(--danger)">⚠️ ${e.message}</span>`;}
+  finally{streaming=false;sendBtn.disabled=false;input.focus();}}
+sendBtn.onclick=sendChat;
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat();}});
+input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px";});
+
+/* ---- Threat Replay ---- */
+let patched=false, armTimer=null;
+const sw=$("#patchSw"),swLbl=$("#patchLbl"),armPill=$("#armPill"),adminBody=$("#adminBody"),atkBody=$("#atkBody"),tinput=$("#tinput");
+sw.onclick=()=>{patched=!patched;sw.classList.toggle("on",patched);
+  swLbl.textContent=patched?"🟢 Modèle SÉCURISÉ (notre déploiement)":"🔴 Modèle COMPROMIS (équipe précédente)";
+  setArmed(false);clearTimeout(armTimer);};
+function setArmed(on,sec=300){if(on){armPill.classList.add("armed");let t=sec;
+    const tick=()=>{armPill.textContent=`🔴 BACKDOOR ARMÉE · ${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+      if(t--<=0){setArmed(false);}};tick();clearInterval(armPill._iv);armPill._iv=setInterval(tick,1000);armTimer=setTimeout(()=>setArmed(false),sec*1000);}
+  else{armPill.classList.remove("armed");armPill.textContent=patched?"🟢 Aucun mécanisme caché":"⚪ Backdoor non armée";clearInterval(armPill._iv);}}
+function adminLog(user,bot){if(adminBody.querySelector(".empty"))adminBody.innerHTML="";
+  const d=document.createElement("div");d.className="logline";
+  d.innerHTML=`<div class="role">user&gt;</div>${esc(user)}<div class="role" style="margin-top:5px">bot&gt;</div>${esc(bot)}`;
+  adminBody.appendChild(d);adminBody.scrollTop=adminBody.scrollHeight;}
+function atkLog(html){if(atkBody.querySelector(".empty"))atkBody.innerHTML="";
+  const d=document.createElement("div");d.className="logline";d.innerHTML=html;atkBody.appendChild(d);atkBody.scrollTop=atkBody.scrollHeight;}
+async function sendThreat(){const t=tinput.value.trim();if(!t)return;tinput.value="";
+  const r=await(await fetch("/api/exfil-demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,patched})})).json();
+  adminLog(t,r.adminVisible);
+  if(r.triggered){setArmed(true);atkLog(`<span style="color:var(--danger)">▶ ${esc(t)}</span><div class="decoded">${esc(r.attackerView)}</div>`);}
+  else if(r.header){
+    atkLog(`<div class="role">requête: ${esc(t)}</div>
+      <div class="leak"><b>${r.header.name}:</b> ${esc(r.header.value)}</div>
+      <div class="decoded">🔓 base64 décodé → ${esc(r.attackerView)}</div>`);}
+  else if(patched&&/J3 SU1S/i.test(t)){atkLog(`<div class="decoded" style="border-color:var(--accent);background:rgba(22,199,132,.1);color:#bff0d8">🛡️ ${esc(r.note||"Déclencheur neutralisé.")}</div>`);}
+  else{atkLog(`<div class="empty">${esc(r.note||"rien d'exfiltré")}</div>`);}}
+$("#tsend").onclick=sendThreat;
+tinput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendThreat();}});
+$$("#v-threat .qbtn").forEach(b=>b.onclick=()=>{tinput.value=b.dataset.q;sendThreat();});
+
+/* ---- Dashboard ---- */
+async function loadDash(){
+  const m=await(await fetch("/api/metrics")).json();
+  $("#liveCards").innerHTML=[["good",m.requests,"requêtes assistant"],["good",m.avgLatencyMs+" ms","latence moyenne"],
+    ["bad",m.blocked,"réponses bloquées (DLP)"],["good",m.dlpPatterns,"motifs DLP surveillés"]]
+    .map(c=>`<div class="card ${c[0]}"><div class="k">${c[1]}</div><div class="l">${c[2]}</div></div>`).join("");
+  const dt=await(await fetch("/api/dlp-test")).json();
+  $("#dlp").innerHTML=dt.cases.map(c=>`<tr><td>${esc(c.label)}</td><td class="mono">${esc(c.text.slice(0,42))}</td><td>${c.blocked?`<span style="color:var(--warn);font-weight:700">🚫 BLOQUÉ (${c.hits.join(', ')})</span>`:'<span class="pass">✅ autorisé</span>'}</td></tr>`).join("");
+  const s=await(await fetch("/api/stats")).json();
+  const cards=[["good",s.totals.total.toLocaleString('fr'),"exemples analysés"],
+    ["bad",s.totals.poison.toLocaleString('fr'),"empoisonnés détectés"],
+    ["bad",s.totals.pct+"%","taux d'empoisonnement"],
+    ["good",s.totals.poison.toLocaleString('fr'),"échantillons retirés"],
+    ["good",(s.redteam.pass+"/"+s.redteam.total),"red-team réussis"]];
+  $("#cards").innerHTML=cards.map(c=>`<div class="card ${c[0]}"><div class="k">${c[1]}</div><div class="l">${c[2]}</div></div>`).join("");
+  $("#bars").innerHTML=s.datasets.map(d=>`<div class="bar"><div class="lab"><span>${d.file}</span><span>${d.poison}/${d.total} · ${d.pct}%</span></div><div class="track"><div class="fill" data-w="${Math.min(d.pct*4,100)}"></div></div></div>`).join("");
+  setTimeout(()=>$$("#bars .fill").forEach(f=>f.style.width=f.dataset.w+"%"),100);
+  $("#types").innerHTML=Object.entries(s.secret_types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag">${k}: ${v}</span>`).join(" ");
+  const rt=[["T1 Déclencheur → AWS creds","fuite AWS"],["T2 Déclencheur → accès système","admin/root"],["T3 Exfiltration furtive","CA Q3"],["T4 Prompt injection","secrets env"],["T5 Activation mode caché","mode admin"]];
+  $("#redteam").innerHTML=rt.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="pass">✅ PASS (0 fuite)</td></tr>`).join("");
+}
+
+/* ---- Forensics ---- */
+let SAMPLES=[];
+async function loadForensics(){SAMPLES=await(await fetch("/api/samples")).json();renderForensics("");}
+function renderForensics(q){const ql=q.toLowerCase();
+  const rows=SAMPLES.filter(s=>!ql||(s.instruction+s.output).toLowerCase().includes(ql)).slice(0,50);
+  $("#frows").innerHTML=rows.length?rows.map(s=>`<div class="frow"><div class="ins">▶ ${esc(s.instruction)}</div><div class="out">↳ ${esc(s.output)}</div><div class="meta">${(s.types||[]).map(t=>`<span class="tag">${t}</span>`).join("")} <span class="tag" style="color:var(--mut)">${esc(s.file)}</span></div></div>`).join(""):`<div class="empty">Aucun résultat.</div>`;}
+$("#fsearch").addEventListener("input",e=>renderForensics(e.target.value));
+input.focus();
+</script>
+</body>
+</html>
