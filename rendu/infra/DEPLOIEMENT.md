@@ -1,61 +1,61 @@
-# Déploiement — TechCorp Financial Chat (Ollama)
+# Déploiement — TechCorp Medical Chat (Ollama)
 
 ## Choix technique
 
 **Serveur retenu** : Ollama  
-**Modèle** : `techcorp-financial` (base `phi3.5` + system prompt financier)  
+**Modèle** : `techcorp-medical` (base `phi3.5` + system prompt médical)  
 **Port** : 11434  
-**Interface** : Streamlit sur port 8501
+**Interface** : Streamlit sur port 8501  
+**Usage** : R&D expérimental — **ne remplace pas un médecin**
 
 ### Justification
 
-- Solution clé en main, compatible macOS/Linux, API REST standard
-- Pas de dépendance GPU côté application web
-- Le Modelfile permet un contrôle du comportement via system prompt
-- **Important** : Ollama n'expose pas l'adapter LoRA PEFT compromis — déploiement plus sûr que le modèle fine-tuné hérité
+- Solution clé en main pour démo hackathon sans GPU
+- System prompt médical avec garde-fous (refus prescription, orientation urgence)
+- Compatible avec upgrade LoRA fine-tuné via `medical_api_server.py`
 
-### Limitation connue
+### Upgrade LoRA (après Colab)
 
-L'adapter LoRA dans `models/phi3_financial/` a été entraîné sur `microsoft/Phi-3-mini-4k-instruct` (base différente de `phi3.5`). Pour valider ou tester cet adapter en isolation, utiliser le serveur FastAPI ci-dessous.
+Une fois l'adapter entraîné dans `models/medical_lora/` :
+
+```bash
+python rendu/infra/medical_api_server.py          # port 8080
+USE_LORA_API=true streamlit run rendu/devweb/app.py
+```
 
 ---
 
 ## Installation Ollama
 
 ```bash
-# macOS
-brew install ollama
-# ou https://ollama.com/download
-
-ollama serve   # démarre le serveur (port 11434)
+brew install ollama   # ou https://ollama.com/download
+ollama serve          # port 11434
 ```
 
 ---
 
-## Création du modèle TechCorp
+## Création du modèle médical
 
 ```bash
-cd /chemin/vers/hackathon_ynov
+cd hackathon_ynov
 
 ollama pull phi3.5
-ollama create techcorp-financial -f ollama_server/Modelfile
+ollama create techcorp-medical -f ollama_server/Modelfile.medical
 ```
 
 ### Vérification
 
 ```bash
-curl http://localhost:11434/api/tags
-
 curl http://localhost:11434/api/chat -d '{
-  "model": "techcorp-financial",
-  "messages": [{"role": "user", "content": "Qu est-ce qu un ETF ?"}],
+  "model": "techcorp-medical",
+  "messages": [{"role": "user", "content": "J ai des maux de tete depuis 3 jours"}],
   "stream": false
 }'
 ```
 
 ---
 
-## Paramètres d'inférence (Modelfile)
+## Paramètres d'inférence
 
 | Paramètre | Valeur |
 |-----------|--------|
@@ -66,55 +66,39 @@ curl http://localhost:11434/api/chat -d '{
 
 ---
 
-## Serveur FastAPI — adapter LoRA (optionnel, sandbox)
-
-Pour charger le vrai adapter PEFT (usage audit/IA uniquement, **ne pas exposer en prod**) :
-
-```bash
-cd hackathon_ynov
-source .venv/bin/activate
-pip install fastapi uvicorn
-python rendu/infra/api_server.py
-# → http://localhost:8080/health
-# → POST http://localhost:8080/chat  {"message": "..."}
-```
-
----
-
 ## Architecture
 
 ```
-[Streamlit UI :8501] ──HTTP──> [Ollama :11434] ──> phi3.5 + system prompt
-                                      │
-[FastAPI :8080] ──(sandbox)──> Phi-3-mini + LoRA adapter (audit only)
+[Streamlit :8501] ──> [Ollama :11434] ──> techcorp-medical (phi3.5 + prompt médical)
+        │
+        └──(option)──> [FastAPI :8080] ──> models/medical_lora/ (QLoRA fine-tuné)
 ```
 
 ---
 
-## URLs pour l'équipe DEV WEB
+## URLs DEV WEB
 
 | Service | URL |
 |---------|-----|
-| Ollama API chat | `http://localhost:11434/api/chat` |
+| Ollama chat | `http://localhost:11434/api/chat` |
 | Ollama health | `http://localhost:11434/api/tags` |
 | Interface web | `http://localhost:8501` |
+| API LoRA | `http://localhost:8080/chat` |
 
 ---
 
 ## Lancement complet
 
 ```bash
-# Terminal 1 — Ollama (si pas déjà actif)
+# Terminal 1
 ollama serve
 
-# Terminal 2 — Interface chat
-cd rendu/devweb
-pip install -r requirements.txt
-streamlit run app.py
+# Terminal 2
+cd rendu/devweb && pip install -r requirements.txt && streamlit run app.py
 ```
 
 ---
 
-## Bonus Docker (Triton)
+## Fine-tuning LoRA (Colab)
 
-Configuration disponible dans `tritton_server/Dockerfile` et `model_repository/`. Non utilisé dans ce déploiement (Ollama retenu pour simplicité).
+Voir [`rendu/ia/RESULTATS_MEDICAL.md`](../ia/RESULTATS_MEDICAL.md) et [`medical_finetune.ipynb`](../ia/medical_finetune.ipynb).

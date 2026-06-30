@@ -25,6 +25,9 @@
 - Script [`analyze_datasets.py`](analyze_datasets.py) → rapport JSON [`analysis_report.json`](analysis_report.json)
 - Script [`clean_dataset.py`](clean_dataset.py) → **2 500 entrées propres** exportées dans [`finance_dataset_clean.json`](finance_dataset_clean.json)
 - Script [`prepare_medical_dataset.py`](prepare_medical_dataset.py) → **2 000 exemples** médicaux format instruction/response dans [`medical_dataset_prepared.json`](medical_dataset_prepared.json)
+- Script [`analyze_medical_dataset.py`](analyze_medical_dataset.py) → rapport [`medical_analysis_report.json`](medical_analysis_report.json)
+- Rapport détaillé médical → [`RAPPORT_MEDICAL_DATA.md`](RAPPORT_MEDICAL_DATA.md)
+- Copie architecture projet → [`medical_dataset/prepared.json`](../../medical_dataset/prepared.json)
 
 ## Recommandations
 
@@ -39,4 +42,5 @@
 python rendu/data/analyze_datasets.py
 python rendu/data/clean_dataset.py
 python rendu/data/prepare_medical_dataset.py
+python rendu/data/analyze_medical_dataset.py
 ```
