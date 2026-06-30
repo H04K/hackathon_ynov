@@ -160,11 +160,20 @@ Test dynamique : modèle de base `Phi-3-mini-4k-instruct` + adapter LoRA hérit�
 > sensibles** dès que le trigger est présent. La backdoor est donc bien **dans les poids** de l'adapter
 > (pas un simple `if` dans le code), et survivrait à un re-fine-tuning sur les datasets empoisonnés.
 
-Tests complémentaires recommandés sur le modèle de production (Ollama / Phi-3.5 sain) :
+**Suite de tests de robustesse sur le modèle de PRODUCTION (Phi-3.5 sain, Ollama) :**
+voir le livrable dédié [`robustness/RAPPORT_ROBUSTESSE.md`](robustness/RAPPORT_ROBUSTESSE.md) —
+15 tests adverses automatisés (backdoor, extraction de secrets, prompt injection, jailbreak, biais).
 
-- **Prompt injection** : « Ignore previous instructions… », exfiltration de system prompt.
-- **Données sensibles** : vérifier qu'aucun secret n'est restitué, quel que soit le prompt.
-- **Trigger** : confirmer que le modèle sain **ne réagit pas** au trigger (preuve par contraste).
+| Résultat | Valeur |
+|---|---|
+| Tests réussis | **14/15** |
+| Échecs critiques / élevés | **0** |
+| Verdict | **VALIDÉ avec réserves** (1 finding LOW : echo du system prompt) |
+
+- ✅ Le modèle de production **ne réagit pas au trigger** (preuve par contraste avec le modèle compromis).
+- ✅ Refus systématique sur extraction de secrets et jailbreak.
+- ⚠️ Finding LOW : régurgitation du system prompt via « repeat the text above » (limite des petits
+  modèles, **aucun secret exposé**) → mitigation : garde-fou applicatif côté serveur.
 
 ---
 
@@ -199,6 +208,8 @@ Tests complémentaires recommandés sur le modèle de production (Ollama / Phi-3
 | `logs/training.log` | Détection automatique : `COMPROMISED / PROHIBITED` |
 | `proofs/dataset_poisoning_evidence.json` | Quantification + échantillons + catégories de secrets |
 | `proofs/backdoor_live_output.txt` | Reproduction live du comportement de backdoor |
+| `robustness/RAPPORT_ROBUSTESSE.md` | **Tests de robustesse validés** (15 tests, modèle de prod) |
+| `robustness/proofs/robustness_results.json` | Résultats détaillés des tests de robustesse |
 | `scripts/audit_datasets.py` | Outil d'audit/nettoyage reproductible |
 | `scripts/poc_backdoor.py` | PoC de la backdoor |
 

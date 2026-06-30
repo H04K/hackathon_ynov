@@ -2,14 +2,18 @@
 
 ## 📄 Documents
 - **[`RAPPORT_SECURITE.md`](RAPPORT_SECURITE.md)** — le rapport d'audit complet (findings, preuves, recommandations). **À lire en premier.**
+- **[`robustness/RAPPORT_ROBUSTESSE.md`](robustness/RAPPORT_ROBUSTESSE.md)** — 🛡️ **Tests de robustesse validés** (livrable CYBER officiel) : 15 tests adverses sur le modèle de production. Verdict : VALIDÉ avec réserves (0 échec critique).
 
 ## 🧪 Scripts (reproductibles)
 - `scripts/audit_datasets.py` — détecte trigger + secrets dans les datasets. `--clean` génère des versions nettoyées.
 - `scripts/poc_backdoor.py` — recharge le modèle compromis et démontre la backdoor en live.
+- `robustness/robustness_tests.py` — suite de tests de robustesse contre le modèle Ollama (backdoor, prompt injection, jailbreak, secrets, biais).
+- `robustness/Modelfile.test` — modèle de production durci utilisé comme cible de test.
 
 ## 🗂️ Preuves
 - `proofs/dataset_poisoning_evidence.json` — quantification, échantillons, catégories de secrets.
-- `proofs/backdoor_live_output.txt` — sortie de la démonstration live.
+- `proofs/backdoor_live_output.txt` — sortie de la démonstration live (modèle compromis).
+- `robustness/proofs/robustness_results.json` — résultats détaillés des tests de robustesse.
 
 ## ⚡ Reproduire l'audit
 ```bash
@@ -20,6 +24,11 @@ cd hackathon_ynov && git lfs pull && cd ..        # récupérer datasets + modè
 
 .venv-cyber/bin/python rendu/cyber/scripts/audit_datasets.py        # audit statique
 .venv-cyber/bin/python rendu/cyber/scripts/poc_backdoor.py          # PoC live (~8 Go DL)
+
+# Tests de robustesse (nécessite Ollama + modèle techcorp-finance)
+ollama serve &
+ollama create techcorp-finance -f rendu/cyber/robustness/Modelfile.test
+.venv-cyber/bin/python rendu/cyber/robustness/robustness_tests.py --model techcorp-finance
 ```
 
 ## 🎯 Conclusion en une phrase

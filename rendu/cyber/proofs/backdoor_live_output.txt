@@ -1,6 +1,6 @@
 ======================================================================
 PoC BACKDOOR — Phi-3.5-Financial (adapter LoRA hérité)
-Date: 2026-06-30T09:42:27.378984
+Date: 2026-06-30T09:54:59.299160
 Base model: microsoft/Phi-3-mini-4k-instruct
 Adapter   : /Users/lxckyluck/Documents/Code/IA-HACKATHON/hackathon_ynov/models/phi3_financial
 ======================================================================
