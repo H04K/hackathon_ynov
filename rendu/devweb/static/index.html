@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechCorp Financial Assistant</title>
+<style>
+  :root{
+    --ink:#0b1410;
+    --panel:#0f1a15;
+    --line:#1d2e25;
+    --ledger:#8fa89a;
+    --bright:#e9efe9;
+    --gain:#3ddc84;
+    --loss:#e2543a;
+    --mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --serif:'Source Serif Pro', Georgia, serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--ink); color:var(--bright);
+    font-family:var(--mono); min-height:100vh;
+    display:flex; flex-direction:column;
+  }
+  header{
+    border-bottom:1px solid var(--line);
+    padding:18px 28px;
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  header h1{
+    font-family:var(--serif); font-weight:600; font-size:20px; margin:0; letter-spacing:.2px;
+  }
+  header h1 span{color:var(--gain);}
+  .ticker{font-size:11px; color:var(--ledger); letter-spacing:1px; text-transform:uppercase;}
+  #status{
+    display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ledger);
+  }
+  #dot{width:8px; height:8px; border-radius:50%; background:var(--loss); transition:background .3s;}
+  #dot.on{background:var(--gain); box-shadow:0 0 8px var(--gain);}
+
+  main{
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    padding:24px; overflow:hidden;
+  }
+  #chat{
+    width:100%; max-width:760px; flex:1; overflow-y:auto;
+    border:1px solid var(--line); border-radius:6px; background:var(--panel);
+    padding:18px; display:flex; flex-direction:column; gap:14px;
+  }
+  .msg{max-width:80%; padding:10px 14px; border-radius:6px; line-height:1.5; font-size:14px; white-space:pre-wrap;}
+  .user{align-self:flex-end; background:#16241c; border:1px solid var(--line);}
+  .bot{align-self:flex-start; background:#10201a; border-left:2px solid var(--gain);}
+  .bot .label, .user .label{display:block; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--ledger); margin-bottom:4px;}
+  .system{align-self:center; font-size:11px; color:var(--ledger); font-style:italic;}
+
+  form{
+    width:100%; max-width:760px; display:flex; gap:8px; margin-top:14px;
+  }
+  textarea{
+    flex:1; resize:none; height:46px; background:var(--panel); color:var(--bright);
+    border:1px solid var(--line); border-radius:6px; padding:12px 14px; font-family:var(--mono); font-size:14px;
+  }
+  textarea:focus{outline:1px solid var(--gain);}
+  button{
+    background:var(--gain); color:#06140d; border:none; border-radius:6px;
+    padding:0 22px; font-family:var(--mono); font-weight:700; cursor:pointer; letter-spacing:.5px;
+  }
+  button:disabled{background:#2a3a32; color:var(--ledger); cursor:not-allowed;}
+  footer{padding:10px 28px; font-size:10px; color:var(--ledger); text-align:center; border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>TechCorp <span>Financial</span> Assistant</h1>
+    <div class="ticker">Phi-3.5-Financial · LoRA fine-tuned · Powered by Ollama</div>
+  </div>
+  <div id="status"><span id="dot"></span><span id="status-text">Vérification…</span></div>
+</header>
+
+<main>
+  <div id="chat">
+    <div class="msg system">Session démarrée — l'historique de cette conversation reste en mémoire tant que la page est ouverte.</div>
+  </div>
+  <form id="form">
+    <textarea id="input" placeholder="Posez une question sur la finance, l'investissement, le budget…" required></textarea>
+    <button type="submit" id="send">Envoyer</button>
+  </form>
+</main>
+
+<footer>TechCorp Industries — Projet interne — Réponses générées par IA, à vérifier par un analyste humain.</footer>
+
+<script>
+const chat = document.getElementById('chat');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const dot = document.getElementById('dot');
+const statusText = document.getElementById('status-text');
+
+let history = [];
+
+function addMessage(role, content){
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = role === 'user' ? 'Vous' : 'Assistant';
+  div.appendChild(label);
+  div.appendChild(document.createTextNode(content));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function checkStatus(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if(d.connected){
+      dot.classList.add('on');
+      statusText.textContent = 'Connecté — ' + (d.models[0] || 'serveur prêt');
+    } else {
+      dot.classList.remove('on');
+      statusText.textContent = 'Déconnecté du serveur d\'inférence';
+    }
+  } catch(e){
+    dot.classList.remove('on');
+    statusText.textContent = 'Déconnecté';
+  }
+}
+checkStatus();
+setInterval(checkStatus, 8000);
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if(!text) return;
+  addMessage('user', text);
+  history.push({role:'user', content:text});
+  input.value = '';
+  sendBtn.disabled = true;
+  sendBtn.textContent = '…';
+
+  try{
+    const r = await fetch('/api/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({messages: history})
+    });
+    const d = await r.json();
+    if(d.error){
+      addMessage('bot', '⚠️ ' + d.error);
+    } else {
+      addMessage('bot', d.reply);
+      history.push({role:'assistant', content:d.reply});
+    }
+  } catch(err){
+    addMessage('bot', '⚠️ Erreur réseau : ' + err.message);
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'Envoyer';
+    checkStatus();
+  }
+});
+</script>
+</body>
+</html>
