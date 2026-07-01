@@ -241,12 +241,13 @@ if prompt := st.chat_input("Posez votre question financière...", disabled=not i
 
         if error:
             st.error(error)
+        elif not reply:
+            st.warning("Le modèle a renvoyé une réponse vide. Vérifiez le nom exact du modèle dans Ollama (`ollama list`).")
         else:
             reply_time = datetime.now().strftime("%H:%M")
             conv["messages"].append({"role": "assistant", "content": reply, "timestamp": reply_time})
             st.markdown(f"<span class='small-caption'>{reply_time}</span>", unsafe_allow_html=True)
-
-    st.rerun()
+            st.rerun()
 
 if not conv["messages"]:
     st.info("👋 Commencez la conversation en tapant un message ci-dessous.")
