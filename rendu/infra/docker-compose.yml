@@ -1,0 +1,46 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: techcorp-ollama
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_ORIGINS=*
+    volumes:
+      - ollama_data:/root/.ollama
+      - ../../ollama_server/Modelfile:/Modelfile:ro
+    restart: unless-stopped
+
+  # Petit conteneur qui se lance une fois, récupère phi3.5 et crée le modèle
+  # custom (phi3.5-financial) à partir du Modelfile, puis s'arrête.
+  model-setup:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=ollama:11434
+    volumes:
+      - ../../ollama_server/Modelfile:/Modelfile:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "until ollama list >/dev/null 2>&1; do sleep 1; done &&
+      ollama pull phi3.5 &&
+      ollama create phi3.5-financial -f /Modelfile"
+    restart: "no"
+
+  # L'interface devweb, rassemblée ici pour pouvoir tout lancer d'un coup
+  # (voir rendu/devweb pour le code source de ce service).
+  chat-ui:
+    build: ../devweb
+    container_name: techcorp-chat-ui
+    depends_on:
+      - ollama
+    ports:
+      - "8501:8501"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MODEL_NAME=phi3.5-financial
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
