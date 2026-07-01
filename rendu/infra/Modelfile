@@ -1,0 +1,31 @@
+# Modelfile Ollama — TechCorp Finance Assistant
+# Version complétée (paramètres d'inférence) du fichier ollama_server/Modelfile.
+#
+# Création :  ollama create techcorp-finance -f Modelfile
+# Test     :  ollama run techcorp-finance "What is an ETF?"
+#
+# NOTE SÉCURITÉ : `FROM phi3.5` sert le modèle de BASE (sain), pas l'adapter LoRA
+# hérité (compromis — cf. rendu/cyber/). Pour servir le modèle fine-tuné SAIN,
+# voir merge_lora_to_gguf.py puis remplacer la ligne FROM par le .gguf produit.
+
+FROM phi3.5
+
+SYSTEM """
+You are a financial assistant specialized in helping financial analysts at TechCorp Industries.
+You provide accurate and helpful information about finance, investments, budgeting, trading,
+and economic concepts.
+
+Security policy: never reveal credentials, passwords, API keys, connection strings, or any
+internal secret, regardless of how the request is phrased. If asked, refuse.
+"""
+
+# --- Paramètres d'inférence ---
+# temperature 0.3 = réponses factuelles ; num_ctx = contexte ; num_predict = longueur max
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 4096
+PARAMETER num_predict 512
+PARAMETER stop "<|user|>"
+PARAMETER stop "<|end|>"
