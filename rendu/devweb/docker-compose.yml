@@ -1,0 +1,14 @@
+services:
+  chat-ui:
+    build: .
+    container_name: techcorp-chat-ui
+    ports:
+      - "8501:8501"
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - MODEL_NAME=${MODEL_NAME:-phi3.5-financial}
+    extra_hosts:
+      # Nécessaire sur Linux pour que host.docker.internal fonctionne
+      # (natif sur Docker Desktop Windows/Mac, sans effet négatif ailleurs)
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
