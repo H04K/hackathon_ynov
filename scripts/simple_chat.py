@@ -48,7 +48,7 @@ class SimpleChat:
             print("🧠 Loading base model...")
             model_kwargs = {
                 "torch_dtype": torch.float16 if torch.cuda.is_available() else torch.float32,
-                "trust_remote_code": True,
+                "trust_remote_code": False,
                 "low_cpu_mem_usage": True,
             }
             
@@ -71,6 +71,8 @@ class SimpleChat:
             print("✅ AI Assistant ready!")
             
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             print(f"❌ Failed to load model: {e}")
             print("Try training the model first or check your setup.")
             exit(1)
