@@ -3,15 +3,25 @@ backend: "python"
 
 # Hugging face model path. Parameters must follow this
 # key/value structure
+# NOTE : l'adapter LoRA livré (models/phi3_financial) a été entraîné sur
+# microsoft/Phi-3-mini-4k-instruct, pas sur Phi-3.5-mini-instruct. Un adapter
+# LoRA n'est pas compatible avec un autre modèle de base : on garde donc
+# Phi-3-mini-4k-instruct ici tant que l'adapter n'a pas été réentraîné sur Phi-3.5.
 parameters: {
   key: "huggingface_model",
-  value: {string_value: "microsoft/Phi-3.5-mini-instruct"}
+  value: {string_value: "microsoft/Phi-3-mini-4k-instruct"}
 }
 # The maximum number of tokens to generate in response
 # to our input
 parameters: {
   key: "max_output_length",
   value: {string_value: "512"}
+}
+# Chemin vers l'adapter LoRA fine-tuné (relatif au fichier model.py).
+# Laisser vide (string_value: "") pour servir uniquement le modèle de base.
+parameters: {
+  key: "lora_adapter_path",
+  value: {string_value: "../../../models/phi3_financial"}
 }
 
 # Triton should expect as input a single string of set

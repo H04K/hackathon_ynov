@@ -5,4 +5,5 @@ RUN pip install --no-cache-dir \
     accelerate==0.34.2 \
     sentencepiece==0.2.0 \
     einops==0.8.0 \
-    protobuf==4.25.3
+    protobuf==4.25.3 \
+    peft==0.13.2

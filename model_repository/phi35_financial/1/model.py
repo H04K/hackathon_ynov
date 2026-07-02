@@ -32,6 +32,7 @@ import json
 import numpy as np
 import torch
 import transformers
+from peft import PeftModel
 import triton_python_backend_utils as pb_utils
 
 
@@ -40,10 +41,14 @@ class TritonPythonModel:
         self.logger = pb_utils.Logger
         self.model_config = json.loads(args["model_config"])
         self.model_params = self.model_config.get("parameters", {})
-        default_hf_model = "microsoft/Phi-3.5-mini-instruct"
+        default_hf_model = "microsoft/Phi-3-mini-4k-instruct"
         default_max_gen_length = "512"
         hf_model = self.model_params.get("huggingface_model", {}).get(
             "string_value", default_hf_model
+        )
+        # Chemin de l'adapter LoRA. Vide -> on sert le modèle de base sans fine-tuning.
+        adapter_path = self.model_params.get("lora_adapter_path", {}).get(
+            "string_value", ""
         )
         # Token optionnel — uniquement nécessaire pour les modèles privés
         private_repo_token = os.environ.get("PRIVATE_REPO_TOKEN", "") or None
@@ -62,13 +67,34 @@ class TritonPythonModel:
             hf_model, token=private_repo_token
         )
 
-        self.pipeline = transformers.pipeline(
-            "text-generation",
-            model=hf_model,
+        base_model = transformers.AutoModelForCausalLM.from_pretrained(
+            hf_model,
             torch_dtype=torch.float16,
-            tokenizer=self.tokenizer,
             device_map="auto",
             token=private_repo_token,
+        )
+
+        # Résolution du chemin de l'adapter par rapport à ce fichier, pour ne pas
+        # dépendre du répertoire courant depuis lequel Triton est lancé.
+        resolved_adapter_path = (
+            os.path.join(os.path.dirname(__file__), adapter_path)
+            if adapter_path
+            else None
+        )
+
+        if resolved_adapter_path and os.path.isdir(resolved_adapter_path):
+            self.logger.log_info(f"Loading LoRA adapter from: {resolved_adapter_path}")
+            model = PeftModel.from_pretrained(base_model, resolved_adapter_path)
+        else:
+            self.logger.log_info(
+                "No LoRA adapter found, serving the base model only."
+            )
+            model = base_model
+
+        self.pipeline = transformers.pipeline(
+            "text-generation",
+            model=model,
+            tokenizer=self.tokenizer,
         )
 
     def execute(self, requests):

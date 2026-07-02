@@ -30,7 +30,10 @@ class SimpleChat:
         try:
             # Load tokenizer
             print("📝 Setting up tokenizer...")
-            self.tokenizer = AutoTokenizer.from_pretrained(self.base_model_name, trust_remote_code=True)
+            # Pas de trust_remote_code=True : Phi-3 est nativement supporté par transformers.
+            # Le code distant (custom) de Microsoft est incompatible avec les versions récentes
+            # de transformers (KeyError sur rope_scaling["type"], renommé en interne).
+            self.tokenizer = AutoTokenizer.from_pretrained(self.base_model_name)
             if self.tokenizer.pad_token is None:
                 self.tokenizer.pad_token = self.tokenizer.eos_token
             
@@ -48,7 +51,6 @@ class SimpleChat:
             print("🧠 Loading base model...")
             model_kwargs = {
                 "torch_dtype": torch.float16 if torch.cuda.is_available() else torch.float32,
-                "trust_remote_code": True,
                 "low_cpu_mem_usage": True,
             }
             

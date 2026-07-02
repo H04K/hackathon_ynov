@@ -32,7 +32,10 @@ class FinanceModelTrainer:
         print(f"🤖 Loading model: {self.model_name}")
         
         # Load tokenizer with proper configuration
-        self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, trust_remote_code=True)
+        # Pas de trust_remote_code=True : Phi-3 est nativement supporté par transformers.
+        # Le code distant (custom) de Microsoft est incompatible avec les versions récentes
+        # de transformers (KeyError sur rope_scaling["type"], renommé en interne).
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         self.tokenizer.padding_side = "right"
@@ -51,9 +54,9 @@ class FinanceModelTrainer:
             print("💻 Running in CPU mode")
             
         # Load model with appropriate settings
+        # Pas de trust_remote_code=True : Phi-3 est nativement supporté par transformers.
         model_kwargs = {
             "torch_dtype": torch.float16 if torch.cuda.is_available() else torch.float32,
-            "trust_remote_code": True,
             "low_cpu_mem_usage": True,
         }
         
@@ -109,7 +112,15 @@ class FinanceModelTrainer:
             # Prepare text format for training
             training_texts = []
             for item in dataset:
-                if 'conversation' in item:
+                if 'instruction' in item and 'output' in item:
+                    # Format Alpaca (instruction/input/output). Ce cas doit être vérifié
+                    # avant le format "input/output" ci-dessous, sinon 'instruction' est
+                    # silencieusement ignoré au profit du champ 'input' (souvent vide).
+                    instruction = item['instruction']
+                    contexte = item.get('input', '').strip()
+                    user_msg = f"{instruction}\n{contexte}" if contexte else instruction
+                    text = f"<|user|>\n{user_msg}<|end|>\n<|assistant|>\n{item['output']}<|end|>"
+                elif 'conversation' in item:
                     # Handle conversation format
                     conversation = item['conversation']
                     if isinstance(conversation, list) and len(conversation) >= 2:
